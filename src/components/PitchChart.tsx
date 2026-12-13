@@ -1,21 +1,23 @@
-// Draws a pitch contour on a <canvas>: time on x, pitch on y (Hz or semitones).
+// Draws a pitch contour on a <canvas>: time on x, pitch on y (Hz, semitones, or the speaker's 1–5 level).
 // Gaps (null points = silence/unvoiced) break the line instead of joining across them.
 
 import { useEffect, useRef } from 'react'
+import { toChao, type SpeakerRange } from '../pitch/normalize'
 import { hzToSemitones, SEMITONE_REF_HZ, type PitchPoint } from '../pitch/track'
 
-export type PitchUnit = 'hz' | 'st'
+export type PitchUnit = 'hz' | 'st' | 'chao'
 
 type Props = {
   points: PitchPoint[]
   unit: PitchUnit
+  range?: SpeakerRange | null // needed for unit 'chao'
   minSeconds?: number // x-axis is at least this long, so a live line grows left to right
 }
 
 const HEIGHT = 240
 const PAD = { left: 44, right: 12, top: 12, bottom: 24 }
 
-export function PitchChart({ points, unit, minSeconds = 3 }: Props) {
+export function PitchChart({ points, unit, range, minSeconds = 3 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -30,7 +32,8 @@ export function PitchChart({ points, unit, minSeconds = 3 }: Props) {
     ctx.scale(dpr, dpr)
     ctx.clearRect(0, 0, width, HEIGHT)
 
-    const toY = (hz: number) => (unit === 'hz' ? hz : hzToSemitones(hz))
+    const toY = (hz: number) =>
+      unit === 'hz' ? hz : unit === 'chao' && range ? toChao(hz, range) : hzToSemitones(hz)
     const values = points.flatMap((p) => (p.hz === null ? [] : [toY(p.hz)]))
     const [yMin, yMax] = yRange(values, unit)
     const tMax = Math.max(minSeconds, points.at(-1)?.t ?? 0)
@@ -47,12 +50,12 @@ export function PitchChart({ points, unit, minSeconds = 3 }: Props) {
     ctx.lineWidth = 1
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
-    for (const v of ticks(yMin, yMax, unit === 'hz' ? 50 : 2)) {
+    for (const v of ticks(yMin, yMax, unit === 'hz' ? 50 : unit === 'chao' ? 1 : 2)) {
       ctx.beginPath()
       ctx.moveTo(PAD.left, y(v))
       ctx.lineTo(width - PAD.right, y(v))
       ctx.stroke()
-      ctx.fillText(unit === 'hz' ? `${v}` : `${v > 0 ? '+' : ''}${v}`, PAD.left - 6, y(v))
+      ctx.fillText(unit === 'st' ? `${v > 0 ? '+' : ''}${v}` : `${v}`, PAD.left - 6, y(v))
     }
     ctx.textAlign = 'center'
     ctx.textBaseline = 'top'
@@ -62,7 +65,7 @@ export function PitchChart({ points, unit, minSeconds = 3 }: Props) {
     ctx.save()
     ctx.translate(10, PAD.top + plotH / 2)
     ctx.rotate(-Math.PI / 2)
-    ctx.fillText(unit === 'hz' ? 'Hz' : `semitones re ${SEMITONE_REF_HZ} Hz`, 0, -4)
+    ctx.fillText(unit === 'hz' ? 'Hz' : unit === 'chao' ? 'your level (1 low – 5 high)' : `semitones re ${SEMITONE_REF_HZ} Hz`, 0, -4)
     ctx.restore()
 
     // contour
@@ -84,7 +87,7 @@ export function PitchChart({ points, unit, minSeconds = 3 }: Props) {
       drawing = true
     }
     ctx.stroke()
-  }, [points, unit, minSeconds])
+  }, [points, unit, range, minSeconds])
 
   return <canvas ref={canvasRef} className="pitch-chart" height={HEIGHT} aria-label="Pitch contour" />
 }
@@ -92,6 +95,7 @@ export function PitchChart({ points, unit, minSeconds = 3 }: Props) {
 // Hz: fixed 50–400 covers most speaking voices, so curves don't jump around.
 // Semitones: fit the data, at least one octave tall.
 function yRange(values: number[], unit: PitchUnit): [number, number] {
+  if (unit === 'chao') return [Math.min(0, Math.floor(Math.min(...values, 1))), Math.max(6, Math.ceil(Math.max(...values, 5)))]
   if (unit === 'hz') {
     const hi = Math.max(400, ...values)
     return [50, Math.ceil(hi / 50) * 50]
