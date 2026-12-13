@@ -37,11 +37,19 @@ export async function startRecording(): Promise<RecorderHandle> {
     throw err
   }
 
-  await context.audioWorklet.addModule('/capture-processor.js')
-  await context.resume()
-
-  const source = context.createMediaStreamSource(stream)
-  const capture = new AudioWorkletNode(context, 'capture-processor')
+  let source: MediaStreamAudioSourceNode
+  let capture: AudioWorkletNode
+  try {
+    await context.audioWorklet.addModule('/capture-processor.js')
+    await context.resume()
+    source = context.createMediaStreamSource(stream)
+    capture = new AudioWorkletNode(context, 'capture-processor')
+  } catch (err) {
+    // We already hold the mic: release it so the browser's mic indicator turns off.
+    stream.getTracks().forEach((track) => track.stop())
+    await context.close()
+    throw err
+  }
   const chunks: Float32Array[] = []
   let onFlushed: (() => void) | null = null
 
