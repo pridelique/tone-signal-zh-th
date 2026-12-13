@@ -4,6 +4,6 @@
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.scripts.tsbuildinfo",
     "types": ["node"]
   },
-  "include": ["scripts", "src/pitch", "src/tone", "src/test"],
-  "exclude": ["src/**/*.test.ts"]
+  "include": ["scripts", "api", "src/pitch", "src/tone", "src/test"],
+  "exclude": ["src/**/*.test.ts", "api/**/*.test.ts"]
 }

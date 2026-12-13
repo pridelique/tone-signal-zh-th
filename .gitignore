@@ -27,3 +27,8 @@ dist-ssr
 data/
 data-synthetic/
 eval/synthetic.md
+
+# Secrets
+.env
+.env.*
+!.env.example

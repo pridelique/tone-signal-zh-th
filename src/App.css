@@ -102,4 +102,7 @@ code { font-size: 0.85em; background: #f1efea; padding: 0.05rem 0.3rem; border-r
 .score.fail { color: #c0392b; }
 .feedback p { margin: 0.5rem 0 0; }
 .feedback .tip { padding: 0.6rem 0.8rem; background: #f6f5f2; border-radius: 0.375rem; }
+.ai-coach { margin-top: 0.9rem; padding-top: 0.6rem; border-top: 1px solid #e6e3dc; }
+.ai-coach .ai-label { font-weight: 600; }
+.feedback .ai-tip { background: #eef3f8; }
 .found { border-left-color: #1e8449; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
