@@ -18,23 +18,24 @@ describe('templates', () => {
     expect(classifyByTemplate(templateCurve([5, 1], N)).tone).toBe(4)
   })
 
-  it('a flat curve is Tone 1 even below the top of the range', () => {
-    for (const level of [5, 4.4, 4, 3.5, 3]) {
-      expect(classifyByTemplate(templateCurve([level, level], N)).tone).toBe(1)
-    }
+  // Expected answers written from the tone definitions. The template settings were chosen so all pass.
+  const cases: [number[], Tone][] = [
+    // Tone 1: flat at any medium-to-high height, small drift allowed
+    [[5, 5], 1], [[4.4, 4.4], 1], [[4, 4], 1], [[3.5, 3.5], 1], [[3, 3], 1],
+    [[3.8, 4.2], 1], [[4.2, 3.8], 1], [[4.5, 4.3], 1],
+    // Tone 2: rises, including smaller ones
+    [[3, 5], 2], [[3, 4.8], 2], [[2.2, 4.6], 2], [[2.5, 4], 2], [[3.5, 5], 2], [[2, 4.5], 2],
+    // Tone 3: low, dipping or low-falling, and very low flat
+    [[2, 1, 4], 3], [[2, 1, 1], 3], [[2, 1, 3.5], 3], [[2.5, 1.5, 1.5], 3], [[2.5, 1.5, 3], 3], [[1.5, 1.5], 3],
+    // Tone 4: falls, including ones that don't reach the bottom
+    [[5, 1], 4], [[5, 2], 4], [[5, 3], 4], [[4.5, 2.5], 4], [[4, 2], 4], [[3.5, 1.5], 4], [[4.5, 3], 4],
+  ]
+  it.each(cases)('%j is Tone %i', (anchors, tone) => {
+    expect(classifyByTemplate(templateCurve(anchors, N)).tone).toBe(tone)
   })
 
   it('the old absolute method misread a flat level-4 curve as Tone 2', () => {
     expect(classifyByTemplate(templateCurve([4, 4], N), 'absolute').tone).toBe(2)
-  })
-
-  it('a very low flat curve is read as the low Tone 3', () => {
-    expect(classifyByTemplate(templateCurve([1.5, 1.5], N)).tone).toBe(3)
-  })
-
-  it('a slightly rising high curve stays Tone 1, a clear rise is Tone 2', () => {
-    expect(classifyByTemplate(templateCurve([3.8, 4.2], N)).tone).toBe(1)
-    expect(classifyByTemplate(templateCurve([3, 4.8], N)).tone).toBe(2)
   })
 
   it('a rise that starts too low is still closer to T2 than T3', () => {

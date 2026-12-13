@@ -38,17 +38,26 @@ export type TemplateResult = {
 /**
  * How to measure the distance between a curve and a template.
  *
- * 'shape' (default): compare the curves after removing their average height, then add a
- *   smaller penalty for the difference in average height. Shape decides; height breaks ties.
- *   Why: the top of the 1–5 scale comes from the speaker's highest Thai tones (ก๊า, ก๋า),
- *   and a learner's Tone 1 can sit below that. With 'absolute', a perfectly flat tone below
- *   about level 4.4 was closer to the Tone 2 template (3→5) than to Tone 1 (5→5).
- *   With LEVEL_WEIGHT = 0.3 a flat curve is read as Tone 1 down to about level 2.7, and as
- *   the low Tone 3 ("21") below that. 0.3 was chosen from this reasoning, not tuned on data.
+ * 'shape' (default):
+ *   1. Remove the average height of both curves, so only the shape is compared.
+ *   2. Let the template stretch or shrink in height (scale SCALE_MIN..SCALE_MAX) and keep the best fit.
+ *      A Tone 4 that falls 2 levels instead of 4 is still a fall; a Tone 2 that rises less is still a rise.
+ *      A flat template (Tone 1) has nothing to stretch, so a real fall or rise never fits it well.
+ *   3. Add a small penalty for the difference in average height, ignoring the first LEVEL_TOLERANCE levels.
+ *      Height mainly separates the low Tone 3 from the rest.
+ *   Why: the 1–5 scale comes from the speaker's Thai tones (กา ก่า ก้า ก๊า ก๋า), and a learner's Mandarin
+ *   tones can sit lower or span less than that range. The original 'absolute' method read a flat Tone 1
+ *   below about level 4.4 as Tone 2; a first fix without step 2 then read short falls as Tone 1 or 3.
+ *   The four numbers below were picked so a fixed list of textbook-style cases passes (see classify.test.ts).
+ *   Several settings passed; SCALE_MIN 0.6 beat 0.75 on the synthetic set (data-synthetic, T2 small rises).
+ *   They were NOT tuned on real recordings.
  * 'absolute': plain mean absolute difference, the original method. Kept for the eval ablation.
  */
 export type TemplateMode = 'shape' | 'absolute'
-export const LEVEL_WEIGHT = 0.3
+export const SCALE_MIN = 0.6
+export const SCALE_MAX = 1.5
+export const LEVEL_WEIGHT = 0.15
+export const LEVEL_TOLERANCE = 0.5
 
 export function classifyByTemplate(chao: number[], mode: TemplateMode = 'shape'): TemplateResult {
   const distances = {} as Record<Tone, number>
@@ -65,8 +74,15 @@ export function curveDistance(a: number[], b: number[], mode: TemplateMode = 'sh
   if (mode === 'absolute') return meanAbsDiff(a, b)
   const ma = mean(a)
   const mb = mean(b)
-  const shape = a.reduce((s, x, i) => s + Math.abs(x - ma - (b[i] - mb)), 0) / a.length
-  return shape + LEVEL_WEIGHT * Math.abs(ma - mb)
+  let shape = Infinity
+  // a small fixed grid keeps this exact and easy to explain (no optimiser)
+  for (let step = 0; ; step++) {
+    const k = SCALE_MIN + step * 0.05
+    if (k > SCALE_MAX + 1e-9) break
+    const r = a.reduce((s, x, i) => s + Math.abs(x - ma - k * (b[i] - mb)), 0) / a.length
+    shape = Math.min(shape, r)
+  }
+  return shape + LEVEL_WEIGHT * Math.max(0, Math.abs(ma - mb) - LEVEL_TOLERANCE)
 }
 
 function mean(xs: number[]): number {
