@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Recordings: never commit voice data (privacy). Only eval/results.md goes in git.
+data/
+data-synthetic/
+eval/synthetic.md

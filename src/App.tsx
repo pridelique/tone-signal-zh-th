@@ -7,6 +7,7 @@ import { SyllableChart } from './components/SyllableChart'
 import { clearRange, loadRange, saveRange } from './pitch/calibration'
 import { normaliseSyllables, rangeFromPoints, type SpeakerRange } from './pitch/normalize'
 import { LivePitchTracker, analyse, hzToSemitones, smooth, type PitchPoint } from './pitch/track'
+import { classifyByTemplate, TONES, type Tone } from './tone/classify'
 import './App.css'
 
 type Status = 'idle' | 'starting' | 'recording' | 'recorded' | 'playing'
@@ -16,6 +17,7 @@ const MAX_SECONDS = 10
 // Thai speakers already produce five tones on one syllable, so saying them
 // covers their natural low-to-high range without needing any Mandarin yet.
 const CALIBRATION_WORDS = ['มา', 'ม่า', 'ม้า', 'ม๊า', 'ม๋า']
+const DATASET_SYLLABLES = ['ma', 'yi', 'ba', 'wu']
 
 export default function App() {
   const [range, setRange] = useState<SpeakerRange | null>(() => loadRange())
@@ -26,6 +28,8 @@ export default function App() {
   const [elapsed, setElapsed] = useState(0)
   const [points, setPoints] = useState<PitchPoint[]>([])
   const [unit, setUnit] = useState<PitchUnit>(() => (loadRange() ? 'chao' : 'hz'))
+  const [lastKind, setLastKind] = useState<Mode>('practice')
+  const [label, setLabel] = useState<{ syllable: string; tone: Tone }>({ syllable: 'ma', tone: 1 })
   const handleRef = useRef<RecorderHandle | null>(null)
   const trackerRef = useRef<LivePitchTracker | null>(null)
   const startedAtRef = useRef(0)
@@ -60,6 +64,7 @@ export default function App() {
     const contour = analyse(rec.samples, rec.sampleRate)
     setRecording(rec)
     setPoints(contour)
+    setLastKind(mode)
     setStatus('recorded')
 
     if (mode === 'calibrate') {
@@ -97,7 +102,8 @@ export default function App() {
     const url = URL.createObjectURL(toWavBlob(recording))
     const a = document.createElement('a')
     a.href = url
-    a.download = `recording-${Date.now()}.wav`
+    // File names carry the label, so they can go straight into data/<speaker>/ (see docs/dataset.md)
+    a.download = lastKind === 'calibrate' ? 'calibration.wav' : `${label.syllable}${label.tone}_${timestamp()}.wav`
     a.click()
     URL.revokeObjectURL(url)
   }
@@ -126,7 +132,7 @@ export default function App() {
     <main className="page">
       <header>
         <h1>Tone Signal <span className="hanzi" lang="zh-CN">声调</span></h1>
-        <p className="sub">Mandarin tone coach for Thai speakers · Milestone 3: calibration</p>
+        <p className="sub">Mandarin tone coach for Thai speakers · Milestone 4: tone classifier</p>
       </header>
 
       {mode === 'calibrate' ? (
@@ -148,6 +154,33 @@ export default function App() {
             </button>
           </section>
         )
+      )}
+
+      {mode === 'practice' && (
+        <details className="dataset">
+          <summary>Dataset labels (for building the test set)</summary>
+          <div className="dataset-row">
+            <label>
+              Syllable{' '}
+              <select value={label.syllable} onChange={(e) => setLabel({ ...label, syllable: e.target.value })}>
+                {DATASET_SYLLABLES.map((s) => (
+                  <option key={s}>{s}</option>
+                ))}
+              </select>
+            </label>
+            <div className="segmented" role="group" aria-label="Intended tone">
+              {TONES.map((t) => (
+                <button key={t} aria-pressed={label.tone === t} onClick={() => setLabel({ ...label, tone: t })}>
+                  T{t}
+                </button>
+              ))}
+            </div>
+          </div>
+          <p className="muted">
+            Save WAV will name the file <code>{label.syllable}{label.tone}_…wav</code>. Put files in{' '}
+            <code>data/&lt;speaker&gt;/</code> and run <code>npm run eval</code>.
+          </p>
+        </details>
       )}
 
       <section className="controls">
@@ -204,7 +237,8 @@ export default function App() {
             {syllables.map((syl, i) => (
               <li key={syl.start}>
                 <span className="swatch" style={{ background: SYLLABLE_COLORS[i % SYLLABLE_COLORS.length] }} />
-                #{i + 1} · {Math.round(syl.duration * 1000)} ms · {syl.chao[0].toFixed(1)} → {syl.chao.at(-1)!.toFixed(1)}
+                #{i + 1} · {Math.round(syl.duration * 1000)} ms · {syl.chao[0].toFixed(1)} → {syl.chao.at(-1)!.toFixed(1)} ·{' '}
+                <strong>looks like T{classifyByTemplate(syl.chao).tone}</strong>
               </li>
             ))}
           </ul>
@@ -250,4 +284,10 @@ function summarise(points: PitchPoint[]) {
     highHz: Math.round(high),
     rangeSt: (hzToSemitones(high) - hzToSemitones(low)).toFixed(1),
   }
+}
+
+function timestamp(): string {
+  const d = new Date()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`
 }

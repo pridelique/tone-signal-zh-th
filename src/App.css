@@ -76,3 +76,10 @@ button.link { border: 0; background: none; padding: 0; min-height: 0; color: #24
 .legend li { display: inline-flex; align-items: center; gap: 0.4rem; }
 .swatch { display: inline-block; width: 0.75rem; height: 0.75rem; border-radius: 2px; }
 .segmented button:disabled { opacity: 0.4; }
+
+.dataset { margin: 0 0 1.25rem; padding: 0.75rem 1rem; background: #fff; border-radius: 0.5rem; }
+.dataset summary { cursor: pointer; font-weight: 600; font-size: 0.95rem; }
+.dataset-row { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 0.75rem; }
+.dataset select { font: inherit; padding: 0.35rem 0.5rem; border-radius: 0.375rem; border: 1px solid #c9c7c0; }
+.dataset p { margin: 0.75rem 0 0; }
+code { font-size: 0.85em; background: #f1efea; padding: 0.05rem 0.3rem; border-radius: 0.25rem; }
