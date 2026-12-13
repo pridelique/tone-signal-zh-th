@@ -61,7 +61,7 @@ export function feedbackTh(chao: number[], durationSec: number, target: Tone, de
     case 4: {
       if (start < 4) tips.push(`${heard}เสียง 4 ต้องเริ่มสูงกว่านี้ ลองเริ่มที่ระดับสูงสุดก่อนค่อยตก`)
       if (start - end < 2.5)
-        tips.push(`${tips.length ? '' : heard}เริ่มได้แล้ว แต่ลงไม่สุด ลองตกลงให้ต่ำเหมือนเสียงโทของไทย (เช่น "ค้า") แต่ตกเร็วกว่า`)
+        tips.push(`${tips.length ? '' : heard}เริ่มได้แล้ว แต่ลงไม่สุด ลองตกลงให้ต่ำเหมือนเสียงโทของไทย (เช่น "ก้า" หรือ "ค่า") แต่ตกเร็วกว่า`)
       break
     }
   }

@@ -9,9 +9,11 @@ import { RecordControls } from '../components/RecordControls'
 import { rangeFromPoints, type SpeakerRange } from '../pitch/normalize'
 import { hzToSemitones } from '../pitch/track'
 
-// Thai speakers already produce five tones on one syllable, so saying them
-// covers their natural low-to-high range without needing any Mandarin yet.
-const CALIBRATION_WORDS = ['มา', 'ม่า', 'ม้า', 'ม๊า', 'ม๋า']
+// Calibration only measures the speaker's pitch range (lowest to highest); it scores nothing.
+// Thai speakers already produce all five Thai tones, so no Mandarin is needed yet.
+// Mid-class ก: each tone mark gives its own tone, so this covers all five,
+// including เอก (the low end). Low-class ม would not: ม่า is โท, ม้า and ม๊า are both ตรี.
+const CALIBRATION_WORDS = ['กา', 'ก่า', 'ก้า', 'ก๊า', 'ก๋า']
 
 export function CalibrationView({ onCalibrated }: { onCalibrated: (r: SpeakerRange) => void }) {
   const [found, setFound] = useState<SpeakerRange | null>(null)

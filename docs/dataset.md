@@ -20,7 +20,7 @@ Before recording anyone else:
 data/
   labels.csv                 optional, see below
   s01/
-    calibration.wav          the five Thai words มา ม่า ม้า ม๊า ม๋า
+    calibration.wav          the five Thai tones กา ก่า ก้า ก๊า ก๋า
     ma1_20261213-101500.wav  <syllable><tone>_<anything>.wav
     ma2_20261213-101512.wav
     ...
