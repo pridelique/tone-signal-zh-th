@@ -1,2 +1,2 @@
 // Colours for syllable lines and their legend, kept in step.
-export const SYLLABLE_COLORS = ['#c0392b', '#2471a3', '#1e8449', '#b9770e', '#7d3c98', '#5d6d7e']
+export const SYLLABLE_COLORS = ['#b8322a', '#2f4a78', '#2f6e50', '#9a6a12', '#6e3a6b', '#5a6470']

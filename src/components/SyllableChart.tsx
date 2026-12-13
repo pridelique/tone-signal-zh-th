@@ -39,8 +39,8 @@ export function SyllableChart({ syllables, target }: Props) {
     const y = (v: number) => PAD.top + (1 - (v - yMin) / (yMax - yMin)) * plotH
 
     ctx.font = '11px system-ui, sans-serif'
-    ctx.fillStyle = '#8a8a8a'
-    ctx.strokeStyle = '#ebe9e4'
+    ctx.fillStyle = '#9a8f82'
+    ctx.strokeStyle = '#e8dcc6'
     ctx.lineWidth = 1
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
@@ -58,7 +58,7 @@ export function SyllableChart({ syllables, target }: Props) {
 
     if (target?.length) {
       ctx.save()
-      ctx.strokeStyle = '#c9c7c0'
+      ctx.strokeStyle = '#cbbda4'
       ctx.lineWidth = 10
       ctx.lineCap = 'round'
       ctx.lineJoin = 'round'

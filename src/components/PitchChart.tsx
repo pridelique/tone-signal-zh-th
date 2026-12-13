@@ -45,8 +45,8 @@ export function PitchChart({ points, unit, range, minSeconds = 3 }: Props) {
 
     // grid + labels
     ctx.font = '11px system-ui, sans-serif'
-    ctx.fillStyle = '#8a8a8a'
-    ctx.strokeStyle = '#ebe9e4'
+    ctx.fillStyle = '#9a8f82'
+    ctx.strokeStyle = '#e8dcc6'
     ctx.lineWidth = 1
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
@@ -69,7 +69,7 @@ export function PitchChart({ points, unit, range, minSeconds = 3 }: Props) {
     ctx.restore()
 
     // contour
-    ctx.strokeStyle = '#c0392b'
+    ctx.strokeStyle = '#b8322a'
     ctx.lineWidth = 2.5
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'

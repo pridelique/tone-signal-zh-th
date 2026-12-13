@@ -26,8 +26,11 @@ export default function App() {
   return (
     <main className="page">
       <header>
-        <h1>Tone Signal <span className="hanzi" lang="zh-CN">声调</span></h1>
-        <p className="sub">Mandarin tone coach for Thai speakers</p>
+        <span className="seal" lang="zh-CN" title="声调 shēngdiào: tone">声调</span>
+        <div>
+          <h1>Tone Signal</h1>
+          <p className="sub">Mandarin tone coach for Thai speakers</p>
+        </div>
       </header>
 
       {range === null ? (
