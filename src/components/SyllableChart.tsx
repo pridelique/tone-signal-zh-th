@@ -10,7 +10,12 @@ const HEIGHT = 220
 const PAD = { left: 32, right: 12, top: 12, bottom: 24 }
 
 
-export function SyllableChart({ syllables }: { syllables: NormalisedSyllable[] }) {
+type Props = {
+  syllables: NormalisedSyllable[]
+  target?: number[] // optional target shape (1–5 levels), drawn as a wide grey dashed line
+}
+
+export function SyllableChart({ syllables, target }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -25,7 +30,7 @@ export function SyllableChart({ syllables }: { syllables: NormalisedSyllable[] }
     ctx.scale(dpr, dpr)
     ctx.clearRect(0, 0, width, HEIGHT)
 
-    const all = syllables.flatMap((s) => s.chao)
+    const all = [...syllables.flatMap((s) => s.chao), ...(target ?? [])]
     const yMin = Math.min(0.5, Math.floor(Math.min(...all, 1)))
     const yMax = Math.max(5.5, Math.ceil(Math.max(...all, 5)))
     const plotW = width - PAD.left - PAD.right
@@ -51,6 +56,23 @@ export function SyllableChart({ syllables }: { syllables: NormalisedSyllable[] }
     ctx.fillText('start', x(0) + 12, HEIGHT - PAD.bottom + 6)
     ctx.fillText('end', x(1) - 10, HEIGHT - PAD.bottom + 6)
 
+    if (target?.length) {
+      ctx.save()
+      ctx.strokeStyle = '#c9c7c0'
+      ctx.lineWidth = 10
+      ctx.lineCap = 'round'
+      ctx.lineJoin = 'round'
+      ctx.setLineDash([2, 14])
+      ctx.beginPath()
+      target.forEach((v, k) => {
+        const px = x(k / (target.length - 1))
+        if (k === 0) ctx.moveTo(px, y(v))
+        else ctx.lineTo(px, y(v))
+      })
+      ctx.stroke()
+      ctx.restore()
+    }
+
     ctx.lineWidth = 2.5
     ctx.lineJoin = 'round'
     ctx.lineCap = 'round'
@@ -65,7 +87,7 @@ export function SyllableChart({ syllables }: { syllables: NormalisedSyllable[] }
       })
       ctx.stroke()
     })
-  }, [syllables])
+  }, [syllables, target])
 
   return <canvas ref={canvasRef} className="pitch-chart syllable-chart" aria-label="Normalised syllable contours" />
 }

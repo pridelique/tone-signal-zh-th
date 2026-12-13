@@ -35,10 +35,10 @@ data/
 
 ## Recording with the app
 
-1. Open the app (or press **Recalibrate**) and record the calibration words.
-   Press **Save WAV**: the file is named `calibration.wav`.
-2. Pick a syllable and a tone, record one syllable, press **Save WAV**. The file name
-   already has the label in it.
+1. Press **Recalibrate** and say the five Thai words. Press **Save WAV**: the file is named
+   `calibration.wav`.
+2. In **Practice**, pick a word, record it once, press **Save WAV**. The file is named after
+   the word you picked, e.g. `ma3_20261213-101500.wav` (the intended tone).
 3. Move the downloaded files into `data/<speaker>/`.
 
 A first small set: syllables `ma`, `yi`, `ba`, `wu` × 4 tones × 3 takes = 48 files per speaker.
