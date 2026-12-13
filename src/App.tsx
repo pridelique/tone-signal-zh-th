@@ -71,8 +71,8 @@ export default function App() {
   return (
     <main className="page">
       <header>
-        <h1>Tone Coach</h1>
-        <p className="sub">Milestone 1 · record and play back</p>
+        <h1>Tone Signal <span className="hanzi" lang="zh-CN">声调</span></h1>
+        <p className="sub">Mandarin tone coach for Thai speakers · Milestone 1: record and play back</p>
       </header>
 
       <section className="controls">

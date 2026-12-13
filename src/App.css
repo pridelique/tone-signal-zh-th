@@ -49,3 +49,5 @@ button.rec { background: #c0392b; border-color: #c0392b; font-variant-numeric: t
 .warn { color: #b9770e; }
 
 .note { margin-top: 2rem; font-size: 0.875rem; color: #6b6b6b; }
+
+.hanzi { font-weight: 400; color: #6b6b6b; margin-left: 0.35rem; }
