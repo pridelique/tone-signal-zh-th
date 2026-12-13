@@ -18,6 +18,25 @@ describe('templates', () => {
     expect(classifyByTemplate(templateCurve([5, 1], N)).tone).toBe(4)
   })
 
+  it('a flat curve is Tone 1 even below the top of the range', () => {
+    for (const level of [5, 4.4, 4, 3.5, 3]) {
+      expect(classifyByTemplate(templateCurve([level, level], N)).tone).toBe(1)
+    }
+  })
+
+  it('the old absolute method misread a flat level-4 curve as Tone 2', () => {
+    expect(classifyByTemplate(templateCurve([4, 4], N), 'absolute').tone).toBe(2)
+  })
+
+  it('a very low flat curve is read as the low Tone 3', () => {
+    expect(classifyByTemplate(templateCurve([1.5, 1.5], N)).tone).toBe(3)
+  })
+
+  it('a slightly rising high curve stays Tone 1, a clear rise is Tone 2', () => {
+    expect(classifyByTemplate(templateCurve([3.8, 4.2], N)).tone).toBe(1)
+    expect(classifyByTemplate(templateCurve([3, 4.8], N)).tone).toBe(2)
+  })
+
   it('a rise that starts too low is still closer to T2 than T3', () => {
     expect(classifyByTemplate(templateCurve([2.2, 4.6], N)).tone).toBe(2)
   })

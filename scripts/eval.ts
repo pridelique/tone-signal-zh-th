@@ -107,6 +107,7 @@ const score = (p: Prepared, pred: Prediction): Scored => ({ truth: p.truth, pred
 
 const templateOwn = prepared.map((p) => score(p, p.chaoOwn ? classifyByTemplate(p.chaoOwn).tone : 'none'))
 const templateFixed = prepared.map((p) => score(p, p.chaoFixed ? classifyByTemplate(p.chaoFixed).tone : 'none'))
+const templateAbsolute = prepared.map((p) => score(p, p.chaoOwn ? classifyByTemplate(p.chaoOwn, 'absolute').tone : 'none'))
 
 // Logistic regression must never see its test speaker during training:
 // leave-one-speaker-out when we have ≥2 speakers, otherwise 5-fold over files.
@@ -132,7 +133,8 @@ for (const testIdx of folds) {
 }
 
 const methods: [string, string, Scored[]][] = [
-  ['template · own range', 'Template matching on the speaker’s own 1–5 scale (default candidate)', templateOwn],
+  ['template · own range', 'Template matching on the speaker’s own 1–5 scale, shape first, height as a smaller penalty (default)', templateOwn],
+  ['template · absolute height (old)', 'Template matching on the own range, comparing absolute height instead of shape first: the method before the Tone 1 fix', templateAbsolute],
   ['template · fixed range', `Same, but one fixed range (${FIXED_RANGE.lowHz}–${FIXED_RANGE.highHz} Hz) for everyone: tests whether speaker normalisation helps`, templateFixed],
   ['logistic regression · own range', `Features + logistic regression, ${cvScheme}`, logreg],
 ]

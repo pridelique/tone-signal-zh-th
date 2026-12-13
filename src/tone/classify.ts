@@ -32,18 +32,45 @@ export function templateCurve(anchors: number[], n: number): number[] {
 
 export type TemplateResult = {
   tone: Tone
-  distances: Record<Tone, number> // mean absolute difference in 1–5 levels; lower = closer
+  distances: Record<Tone, number> // in 1–5 levels; lower = closer
 }
 
-export function classifyByTemplate(chao: number[]): TemplateResult {
+/**
+ * How to measure the distance between a curve and a template.
+ *
+ * 'shape' (default): compare the curves after removing their average height, then add a
+ *   smaller penalty for the difference in average height. Shape decides; height breaks ties.
+ *   Why: the top of the 1–5 scale comes from the speaker's highest Thai tones (ก๊า, ก๋า),
+ *   and a learner's Tone 1 can sit below that. With 'absolute', a perfectly flat tone below
+ *   about level 4.4 was closer to the Tone 2 template (3→5) than to Tone 1 (5→5).
+ *   With LEVEL_WEIGHT = 0.3 a flat curve is read as Tone 1 down to about level 2.7, and as
+ *   the low Tone 3 ("21") below that. 0.3 was chosen from this reasoning, not tuned on data.
+ * 'absolute': plain mean absolute difference, the original method. Kept for the eval ablation.
+ */
+export type TemplateMode = 'shape' | 'absolute'
+export const LEVEL_WEIGHT = 0.3
+
+export function classifyByTemplate(chao: number[], mode: TemplateMode = 'shape'): TemplateResult {
   const distances = {} as Record<Tone, number>
   for (const tone of TONES) {
     distances[tone] = Math.min(
-      ...TEMPLATES[tone].map((anchors) => meanAbsDiff(chao, templateCurve(anchors, chao.length))),
+      ...TEMPLATES[tone].map((anchors) => curveDistance(chao, templateCurve(anchors, chao.length), mode)),
     )
   }
   const tone = TONES.reduce((best, t) => (distances[t] < distances[best] ? t : best), TONES[0])
   return { tone, distances }
+}
+
+export function curveDistance(a: number[], b: number[], mode: TemplateMode = 'shape'): number {
+  if (mode === 'absolute') return meanAbsDiff(a, b)
+  const ma = mean(a)
+  const mb = mean(b)
+  const shape = a.reduce((s, x, i) => s + Math.abs(x - ma - (b[i] - mb)), 0) / a.length
+  return shape + LEVEL_WEIGHT * Math.abs(ma - mb)
+}
+
+function mean(xs: number[]): number {
+  return xs.reduce((s, x) => s + x, 0) / xs.length
 }
 
 function meanAbsDiff(a: number[], b: number[]): number {

@@ -41,7 +41,9 @@ export function feedbackTh(chao: number[], durationSec: number, target: Tone, de
   switch (target) {
     case 1: {
       const level = chao.reduce((s, v) => s + v, 0) / chao.length
-      if (level < 4) tips.push(`${heard}เสียง 1 ต้องสูงกว่านี้ ลองเริ่มที่ระดับสูงสุดของเสียงคุณแล้วค้างไว้`)
+      // Only ask for more height when the tone is low enough to sound like the low Tone 3.
+      // Flat at a medium-high level is fine: the top of the scale comes from Thai tones.
+      if (level < 3) tips.push(`${heard}เสียง 1 ต้องสูงกว่านี้ ลองเริ่มที่ระดับสูงสุดของเสียงคุณแล้วค้างไว้`)
       if (slope < -1) tips.push('เสียงตกลงตอนท้าย ลองลากให้ราบเท่ากันจนจบ เหมือนร้องโน้ตสูงค้างไว้')
       else if (slope > 1) tips.push('เสียงไต่ขึ้นตอนท้าย ลองเริ่มสูงตั้งแต่ต้นแล้วค้างระดับเดิม')
       break
