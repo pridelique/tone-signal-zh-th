@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { describeMicError, startRecording, type RecorderHandle, type Recording } from './audio/recorder'
 import { play, stats, toWavBlob } from './audio/wav'
+import { PitchChart, type PitchUnit } from './components/PitchChart'
+import { LivePitchTracker, analyse, hzToSemitones, smooth, type PitchPoint } from './pitch/track'
 import './App.css'
 
 type Status = 'idle' | 'starting' | 'recording' | 'recorded' | 'playing'
@@ -12,14 +14,23 @@ export default function App() {
   const [recording, setRecording] = useState<Recording | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
+  const [points, setPoints] = useState<PitchPoint[]>([])
+  const [unit, setUnit] = useState<PitchUnit>('hz')
   const handleRef = useRef<RecorderHandle | null>(null)
+  const trackerRef = useRef<LivePitchTracker | null>(null)
   const startedAtRef = useRef(0)
 
   async function onRecord() {
     setError(null)
     setStatus('starting')
+    setPoints([])
+    trackerRef.current = null
     try {
-      handleRef.current = await startRecording()
+      handleRef.current = await startRecording((chunk, sampleRate) => {
+        trackerRef.current ??= new LivePitchTracker(sampleRate)
+        const fresh = trackerRef.current.push(chunk)
+        if (fresh.length) setPoints((prev) => [...prev, ...fresh])
+      })
       startedAtRef.current = performance.now()
       setElapsed(0)
       setStatus('recording')
@@ -33,7 +44,10 @@ export default function App() {
     const handle = handleRef.current
     if (!handle) return
     handleRef.current = null
-    setRecording(await handle.stop())
+    const rec = await handle.stop()
+    setRecording(rec)
+    // Replace the live (20 ms, raw) line with a finer offline analysis (10 ms, smoothed).
+    setPoints(analyse(rec.samples, rec.sampleRate))
     setStatus('recorded')
   }
 
@@ -66,13 +80,15 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [status])
 
+  const shown = useMemo(() => (status === 'recording' ? smooth(points) : points), [points, status])
+  const pitchSummary = useMemo(() => summarise(points), [points])
   const s = recording ? stats(recording) : null
 
   return (
     <main className="page">
       <header>
         <h1>Tone Signal <span className="hanzi" lang="zh-CN">声调</span></h1>
-        <p className="sub">Mandarin tone coach for Thai speakers · Milestone 1: record and play back</p>
+        <p className="sub">Mandarin tone coach for Thai speakers · Milestone 2: live pitch</p>
       </header>
 
       <section className="controls">
@@ -95,12 +111,29 @@ export default function App() {
 
       {error && <p className="error" role="alert">{error}</p>}
 
+      <section className="chart-card">
+        <div className="chart-head">
+          <h2>Pitch</h2>
+          <div className="segmented" role="group" aria-label="Pitch unit">
+            <button aria-pressed={unit === 'hz'} onClick={() => setUnit('hz')}>Hz</button>
+            <button aria-pressed={unit === 'st'} onClick={() => setUnit('st')}>Semitones</button>
+          </div>
+        </div>
+        <PitchChart points={shown} unit={unit} />
+        {pitchSummary ? (
+          <p className="chart-foot">
+            Voiced {pitchSummary.voicedPct}% of frames · median {pitchSummary.medianHz} Hz · range{' '}
+            {pitchSummary.lowHz}–{pitchSummary.highHz} Hz ({pitchSummary.rangeSt} semitones)
+          </p>
+        ) : (
+          <p className="chart-foot">Press Record and say “mā, má, mǎ, mà”. Your pitch line appears as you speak.</p>
+        )}
+      </section>
+
       {recording && s && (
         <dl className="stats">
           <dt>Sample rate</dt>
           <dd>{recording.sampleRate} Hz</dd>
-          <dt>Samples</dt>
-          <dd>{recording.samples.length.toLocaleString()}</dd>
           <dt>Duration</dt>
           <dd>{s.durationSec.toFixed(2)} s</dd>
           <dt>Peak</dt>
@@ -116,4 +149,20 @@ export default function App() {
       <p className="note">Audio stays in this browser tab. Nothing is uploaded.</p>
     </main>
   )
+}
+
+function summarise(points: PitchPoint[]) {
+  const hz = points.flatMap((p) => (p.hz === null ? [] : [p.hz])).sort((a, b) => a - b)
+  if (hz.length < 3) return null
+  // 5th–95th percentile, so one stray frame doesn't define the range
+  const q = (f: number) => hz[Math.min(hz.length - 1, Math.floor(f * hz.length))]
+  const low = q(0.05)
+  const high = q(0.95)
+  return {
+    voicedPct: Math.round((100 * hz.length) / points.length),
+    medianHz: Math.round(q(0.5)),
+    lowHz: Math.round(low),
+    highHz: Math.round(high),
+    rangeSt: (hzToSemitones(high) - hzToSemitones(low)).toFixed(1),
+  }
 }

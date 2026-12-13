@@ -20,7 +20,7 @@ const MIC_CONSTRAINTS: MediaTrackConstraints = {
   autoGainControl: false,
 }
 
-export async function startRecording(): Promise<RecorderHandle> {
+export async function startRecording(onSamples?: (chunk: Float32Array, sampleRate: number) => void): Promise<RecorderHandle> {
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('INSECURE_CONTEXT')
   }
@@ -55,7 +55,10 @@ export async function startRecording(): Promise<RecorderHandle> {
 
   capture.port.onmessage = (event: MessageEvent<Float32Array | string>) => {
     if (event.data === 'flushed') onFlushed?.()
-    else if (event.data instanceof Float32Array) chunks.push(event.data)
+    else if (event.data instanceof Float32Array) {
+      chunks.push(event.data)
+      onSamples?.(event.data, context.sampleRate)
+    }
   }
 
   // The worklet outputs silence; connecting it to the destination just makes
