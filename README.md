@@ -1,6 +1,6 @@
 # Tone Signal 声调
 
-A Mandarin tone coach for Thai speakers. Say a syllable, see what your voice actually did, and get feedback in Thai.
+A web app that helps Thai speakers practise Mandarin tones. You say a word, the app shows what your voice did, and it tells you in Thai what to fix.
 
 **Live:** [tone-signal.vercel.app](https://tone-signal.vercel.app)
 
@@ -8,86 +8,92 @@ A Mandarin tone coach for Thai speakers. Say a syllable, see what your voice act
 
 ## The problem
 
-Tones are the hardest part of Mandarin for beginners, and getting one wrong changes the word: mā 妈 is "mother", mà 骂 is "to scold". Most apps play a recording and say "repeat after me". They don't show what your voice did or why it was wrong.
+Tones are the hardest part of Mandarin for beginners. If you get a tone wrong, you say a different word: mā 妈 means "mother", but mà 骂 means "to scold". Most apps just play a recording and say "repeat after me". They don't show what your voice did, or why it was wrong.
 
-Thai speakers start with an advantage: Thai is tonal too, so they already control pitch. Tone Signal draws the learner's pitch over the target tone shape and explains the difference in Thai, using Thai tones where the comparison holds.
+Thai speakers have an advantage here. Thai also uses tones, so Thai speakers already know how to control their pitch. Tone Signal draws your pitch as a line next to the correct tone shape, and explains the difference in Thai. Where a Thai tone sounds similar, the tips use it as an example.
 
 ## What it does
 
-- **Calibration.** You say กา ก่า ก้า ก๊า ก๋า, the five Thai tones on one mid-class syllable. The app finds your own low and high pitch, so a low voice and a high voice are judged on the same scale.
-- **Practice.** Pick one of 16 words (ma, ba, yi, wu in all four tones), with hanzi, pinyin and Thai meaning. Record it. The app draws your pitch curve over the target shape, says which tone it heard, gives a score and one or two tips in Thai.
-- **Reference audio.** The browser's Mandarin text-to-speech voice, where the device has one, and "Hum the shape", which plays the target pitch movement at a height that suits your voice.
-- **Pitch lab.** Record anything. See the raw pitch in Hz, semitones or the 1–5 scale; each syllable is cut out and labelled with the tone it looks like.
+- **Calibration.** You say กา ก่า ก้า ก๊า ก๋า (all five Thai tones). The app learns how low and how high your voice goes. This way, a low voice and a high voice are judged in the same way.
+- **Practice.** Choose one of 16 words (ma, ba, yi, wu, each in four tones). Each word shows the Chinese character, the pinyin and the Thai meaning. Record yourself. The app draws your pitch over the target shape, tells you which tone it heard, gives a score, and gives one or two tips in Thai.
+- **Example audio.** You can hear the word from the browser's Mandarin voice (if your device has one). "Hum the shape" plays only the pitch movement, at a height that fits your voice.
+- **Pitch lab.** Record anything you like. You can see your pitch in Hz, in semitones or on a 1–5 scale. The app splits the recording into syllables and guesses the tone of each one.
 
 ## How it works
 
 ```
-mic → frames (2048 samples, 10 ms hop) → skip silence → YIN pitch per frame
-    → fix octave jumps → median filter
-    → Hz → semitones → position in the speaker's range (1–5, Chao tone letters)
-    → cut into syllables, resample each to 20 points
-    → template matching → detected tone, score, Thai feedback
+microphone -> short frames (2048 samples, every 10 ms) -> skip silent frames
+  -> find the pitch of each frame (YIN)
+  -> fix octave errors -> smooth the line (median filter)
+  -> Hz -> semitones -> position between your low and high pitch (1–5 scale)
+  -> split into syllables, stretch each one to 20 points
+  -> compare with the 4 tone shapes -> tone, score, Thai tips
 ```
 
-**Pitch detection.** A small YIN implementation ([`src/pitch/yin.ts`](src/pitch/yin.ts)), tested against signals of known pitch and against the `pitchy` library as an independent reference. Silent frames are skipped; octave jumps (YIN locking onto half or double the period) are moved back, then a median filter smooths the curve.
+**Finding the pitch.** The app uses its own small version of YIN, a well-known pitch detection method ([`src/pitch/yin.ts`](src/pitch/yin.ts)). It is tested with sounds whose pitch is known, and checked against another library, `pitchy`. Silent frames are skipped. Sometimes YIN gives a pitch that is exactly double or half the real one (an "octave error"), so these points are moved back. A median filter then smooths the line.
 
-**Normalisation.** Pitch is converted to semitones and placed on a 1–5 scale between the speaker's low and high pitch, taken as the 5th and 95th percentiles of the calibration recording so one glitchy frame can't stretch the range. A range under about 3 semitones is rejected.
+**Making voices comparable.** Pitch in Hz is changed to semitones, a musical unit that works the same for low and high voices. Then each point is placed on a 1–5 scale, where 1 is your low pitch and 5 is your high pitch. Your low and high pitch come from the calibration recording. The app uses the 5% and 95% points instead of the lowest and highest values, so one bad frame can't spoil the range. If the range is smaller than about 3 semitones, the app asks you to try again.
 
-**Classification.** Each syllable is compared with the textbook shapes T1 = 55, T2 = 35, T3 = 214 or 21, T4 = 51. The distance looks at shape first:
+**Choosing the tone.** Each syllable is compared with the four textbook tone shapes: Tone 1 = 55 (high and flat), Tone 2 = 35 (rising), Tone 3 = 214 or 21 (low), Tone 4 = 51 (falling). The comparison looks at the shape first:
 
-1. remove the average height of both curves;
-2. let the template stretch or shrink in height (×0.6 to ×1.5) and keep the best fit, so a fall of two levels is still a fall;
-3. add a small penalty for the difference in height, ignoring the first half level.
+1. Remove the average height of both lines, so only the shape is left.
+2. Let the tone shape grow or shrink in height (×0.6 to ×1.5), and keep the best match. So a fall of 2 levels still counts as a fall.
+3. Add a small extra cost if the heights are very different. A difference of up to half a level is ignored.
 
-The first version compared absolute height. Testing on my own voice showed why that fails: the top of the scale comes from the Thai high and rising tones, so my flat Tone 1 sat below it and was read as Tone 2 every time. A first fix (shape only) then read short falls as Tone 1. The stretchable templates fixed both. The settings were chosen so a fixed list of 27 textbook-style cases passes ([`classify.test.ts`](src/tone/classify.test.ts)), not tuned on recordings.
+The first version compared the exact height instead. Testing with my own voice showed the problem. The top of the scale comes from the Thai high and rising tones, so my flat Tone 1 was lower than the top, and the app read it as Tone 2 every time. My first fix (shape only) broke Tone 4: short falls were read as Tone 1 or 3. Letting the shapes grow and shrink fixed both. I chose the settings so that 27 textbook-style test cases all pass ([`classify.test.ts`](src/tone/classify.test.ts)). They were not tuned on recordings.
 
-**Feedback.** Hand-written rules per tone, using the start, end, lowest point and slope of the curve. Tone 1 is judged by shape only; "go higher" appears only when it was heard as the low Tone 3.
+**Tips.** Each tone has hand-written rules that look at the start, end, lowest point and slope of the line. Tone 1 is judged only by its shape. The app only says "go higher" when it actually heard the low Tone 3.
 
-### Thai ↔ Mandarin comparisons
+### Thai <-> Mandarin comparisons
 
-These are approximations, not facts, and have not been checked by a Chinese teacher yet.
+These comparisons are rough guides, not facts. A Chinese teacher has not checked them yet.
 
-| Mandarin | Nearest Thai | How close |
+| Mandarin | Closest Thai tone | How close |
 |---|---|---|
-| T4 falling (51) | เสียงโท (ก้า, ค่า) | reasonably close; Mandarin T4 seems sharper and faster (to check) |
-| T3 low (21) | เสียงเอก (ก่า) | reasonably close for the low form |
-| T1 high level (55) | none | weak, so the tips describe the shape instead |
-| T2 rising (35) | none | weak: Thai จัตวา (ก๋า) dips before it rises, so the tips describe the shape |
+| Tone 4, falling (51) | เสียงโท (ก้า, ค่า) | quite close; Mandarin Tone 4 may fall more sharply and quickly (needs checking) |
+| Tone 3, low (21) | เสียงเอก (ก่า) | quite close for the low form |
+| Tone 1, high and flat (55) | none | not close, so the tips describe the shape instead |
+| Tone 2, rising (35) | none | not close: Thai จัตวา (ก๋า) goes down before it goes up, so the tips describe the shape |
 
 ## Evaluation
 
-`npm run eval` runs every method on a folder of labelled recordings and prints accuracy with a 95% Wilson interval, a confusion matrix and results per speaker. Layout and recording guide: [`docs/dataset.md`](docs/dataset.md). Full output: [`eval/results.md`](eval/results.md).
+`npm run eval` tests every method on a folder of labelled recordings. It prints the accuracy with a 95% confidence interval (Wilson), a confusion matrix (which tones get mixed up), and results for each speaker. How to record and name the files: [`docs/dataset.md`](docs/dataset.md). Full results: [`eval/results.md`](eval/results.md).
 
-**Pilot: 48 recordings from 1 speaker (me, a beginner), 3 takes of each of the 16 words.** Ground truth is the tone I intended to say.
+**Pilot test: 48 recordings from 1 speaker (me, a beginner), 3 recordings of each of the 16 words.** The correct answer is the tone I meant to say.
 
 | method | accuracy |
 |---|---|
-| **template · own range** (used in the app) | **36/48 = 75.0%** (95% CI 61–85%) |
-| template · absolute height (before the fix) | 19/48 = 39.6% (95% CI 27–54%) |
-| template · fixed range (no speaker normalisation) | 29/48 = 60.4% (95% CI 46–73%) |
-| logistic regression · own range | 45/48 = 93.8% (95% CI 83–98%) |
+| **template, own range** (used in the app) | **36/48 = 75.0%** (95% CI 61–85%) |
+| template, exact height (before the fix) | 19/48 = 39.6% (95% CI 27–54%) |
+| template, one fixed range for everyone | 29/48 = 60.4% (95% CI 46–73%) |
+| logistic regression, own range | 45/48 = 93.8% (95% CI 83–98%) |
 
 What the pilot shows:
 
-- **The shape-first fix mattered.** Tone 1 went from 0/12 to 12/12, Tone 4 from 4/12 to 9/12.
-- **Speaker normalisation mattered.** With one fixed range for everyone, Tone 3 was right 0/12 times; with my own range, 11/12.
-- **Tone 2 is the weak point.** 8 of 12 were read as Tone 3. I haven't yet checked whether that is the classifier or my pronunciation (starting the rise with a dip).
-- **Logistic regression looks strong but isn't comparable.** With one speaker it was trained and tested on folds of my own recordings, so it learned my voice, mistakes included. It needs other speakers before it can be judged, and the app does not use it.
+- **Comparing shape first helped a lot.** Tone 1 went from 0/12 to 12/12. Tone 4 went from 4/12 to 9/12.
+- **Using each speaker's own range helped.** With one fixed range for everyone, Tone 3 was right 0 out of 12 times. With my own range, it was right 11 times.
+- **Tone 2 is the weakest.** 8 of 12 were read as Tone 3. I don't know yet if this is the app's mistake or mine (maybe my voice goes down before it goes up).
+- **Logistic regression looks good, but the number can't be trusted yet.** With only one speaker, it was trained and tested on my own recordings, so it learned my voice, including my mistakes. It needs recordings from other people first. The app does not use it.
 
 ## Limitations
 
-- One speaker, a learner, so the numbers are a pilot, not a measure of how well the app works for others.
-- Ground truth is the intended tone. No native listener has labelled the recordings, so some "errors" may be real pronunciation mistakes.
-- The Tone 1 / Tone 4 fix was made after seeing problems with my own voice, so these numbers are likely optimistic.
-- Isolated syllables only: no neutral tone, no tone changes in connected speech (such as 3 + 3 → 2 + 3).
-- The reference voice is text-to-speech, not a native recording.
-- The Thai meanings and the Thai ↔ Mandarin comparisons still need a teacher's check.
+- Only one speaker, and a learner. These numbers are a first test, not proof that the app works well for everyone.
+- The correct answer is the tone I meant to say. No native speaker has checked the recordings, so some "errors" may be my real pronunciation mistakes.
+- I fixed Tone 1 and Tone 4 after seeing problems with my own voice, so these numbers are probably a bit too good.
+- Single syllables only. No neutral tone, and no tone changes in full sentences (for example, 3 + 3 -> 2 + 3).
+- The example voice is text-to-speech, not a real native speaker.
+- A teacher still needs to check the Thai meanings and the Thai <-> Mandarin comparisons.
 
 ## Security and privacy
 
-- **Audio never leaves the browser.** Pitch is computed on the device. Calibration stores two numbers (low and high Hz) in `localStorage`. Saving a WAV is a manual download.
-- **Strict headers** ([`vercel.json`](vercel.json)): a Content Security Policy that only allows the site's own scripts, styles and connections; microphone allowed for this origin only; `nosniff`; a strict referrer policy.
-- **Optional AI coach** ([`docs/ai-feedback.md`](docs/ai-feedback.md)), built but switched off on the live site. When on, it sends Claude only 13 pitch numbers, never audio; the API key stays in a server function; requests are rate-limited per IP and capped per day; the reply is checked (length, Thai script, no markup or links) and replaced by the template tips if it fails; it is rendered as plain text.
+- **Your audio never leaves the browser.** The pitch is measured on your device. Calibration saves only two numbers (your low and high pitch) in `localStorage`. A recording is only saved if you press "Save WAV".
+- **Strict browser rules** ([`vercel.json`](vercel.json)). A Content Security Policy only allows the site's own scripts, styles and connections. Only this site can use the microphone. `nosniff` stops the browser from guessing file types, and the referrer policy sends less information to other sites.
+- **Optional AI coach** ([`docs/ai-feedback.md`](docs/ai-feedback.md)). It is built, but switched off on the live site. When it is on:
+  - it sends Claude only 13 numbers about your pitch, never audio;
+  - the API key stays on the server;
+  - each IP address has a daily limit, and there is a total daily limit;
+  - the reply is checked (length, mostly Thai, no code or links), and the normal tips are used if the check fails;
+  - the reply is shown as plain text only.
 
 ## Run it
 
@@ -98,4 +104,4 @@ npm test         # unit tests (vitest)
 npm run eval     # needs recordings in data/, see docs/dataset.md
 ```
 
-Built with React, TypeScript and Vite, deployed on Vercel. No audio library in the app: recording uses `getUserMedia` and an AudioWorklet, and pitch detection is the YIN in `src/pitch/yin.ts` (`pitchy` is used only in tests).
+Built with React, TypeScript and Vite, and hosted on Vercel. The app uses no audio library. Recording uses `getUserMedia` and an AudioWorklet, and pitch detection is the YIN code in `src/pitch/yin.ts` (`pitchy` is used only in tests).
