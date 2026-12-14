@@ -4,7 +4,13 @@ A web app that helps Thai speakers practise Mandarin tones. You say a word, the 
 
 **Live:** [tone-signal.vercel.app](https://tone-signal.vercel.app)
 
-<!-- Screenshots: add 3–4 images here (practice view, pitch lab, calibration). -->
+<p>
+  <img src="docs/screenshots/practice.png" alt="Practice: the learner's pitch line for mà drawn over the falling Tone 4 shape, with a score and a tip in Thai" width="32%">
+  <img src="docs/screenshots/pitch-lab.png" alt="Pitch lab: four syllables split out and labelled with the tone each looks like" width="32%">
+  <img src="docs/screenshots/calibration.png" alt="Calibration: pitch of the five Thai tones on กา and the speaker's range" width="32%">
+</p>
+
+The screenshots use my own recordings from the pilot test. Left: Practice. Middle: Pitch lab with mā má mǎ mà in a row (my má is read as Tone 3, the same problem the evaluation found). Right: Calibration.
 
 ## The problem
 
@@ -88,12 +94,11 @@ What the pilot shows:
 
 - **Your audio never leaves the browser.** The pitch is measured on your device. Calibration saves only two numbers (your low and high pitch) in `localStorage`. A recording is only saved if you press "Save WAV".
 - **Strict browser rules** ([`vercel.json`](vercel.json)). A Content Security Policy only allows the site's own scripts, styles and connections. Only this site can use the microphone. `nosniff` stops the browser from guessing file types, and the referrer policy sends less information to other sites.
-- **Optional AI coach** ([`docs/ai-feedback.md`](docs/ai-feedback.md)). It is built, but switched off on the live site. When it is on:
+- **AI coach (not in the app).** The repo also has a server function that can turn the pitch numbers into Thai tips with Claude ([`docs/ai-feedback.md`](docs/ai-feedback.md)). It is not connected to the app, to keep the site free to run. It was designed so that:
   - it sends Claude only 13 numbers about your pitch, never audio;
   - the API key stays on the server;
   - each IP address has a daily limit, and there is a total daily limit;
-  - the reply is checked (length, mostly Thai, no code or links), and the normal tips are used if the check fails;
-  - the reply is shown as plain text only.
+  - the reply is checked (length, mostly Thai, no code or links), and the normal tips are used if the check fails.
 
 ## Run it
 

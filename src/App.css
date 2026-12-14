@@ -311,9 +311,6 @@ code { font-size: 0.85em; background: var(--wash); padding: 0.05rem 0.3rem; bord
 .score.fail { color: var(--seal); }
 .feedback p { margin: 0.5rem 0 0; }
 .feedback .tip { padding: 0.6rem 0.8rem; background: var(--wash); border-radius: 0.4rem; }
-.ai-coach { margin-top: 0.9rem; padding-top: 0.6rem; border-top: 1px solid var(--rule); }
-.ai-coach .ai-label { font-weight: 600; }
-.feedback .ai-tip { background: #e6e9ee; }
 
 @media (max-width: 420px) {
   header { padding: 1.3rem 1.1rem 1.3rem 2rem; gap: 0.9rem; }
