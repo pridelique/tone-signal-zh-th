@@ -12,6 +12,21 @@ describe('assess', () => {
     expect(a.feedback[0]).toContain('ดีมาก')
   })
 
+  it('a flat tone 1 in the middle of the range passes without being told to go higher', () => {
+    for (const level of [4, 3.5, 3]) {
+      const a = assess(curve([level, level]), 0.35, 1)
+      expect(a.detected).toBe(1)
+      expect(a.score).toBeGreaterThanOrEqual(PASS_SCORE)
+      expect(a.feedback.join(' ')).not.toContain('สูงกว่านี้')
+    }
+  })
+
+  it('tone 1 heard as the low tone 3 is told to go higher', () => {
+    const a = assess(curve([1.5, 1.5]), 0.35, 1)
+    expect(a.detected).toBe(3)
+    expect(a.feedback.join(' ')).toContain('สูงกว่านี้')
+  })
+
   it('tone 4 that does not fall far enough is told to fall lower (like เสียงโท)', () => {
     const a = assess(curve([5, 3.2]), 0.3, 4)
     expect(a.feedback.join(' ')).toContain('ลงไม่สุด')
